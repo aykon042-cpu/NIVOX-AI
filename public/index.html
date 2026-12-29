@@ -4,42 +4,58 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#10131b">
+  <meta name="description" content="NIVOX AI: seu espaço pessoal de inteligência artificial.">
   <title>NIVOX AI</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <main class="shell">
     <header class="topbar">
-      <div class="brand-mark">N</div>
+      <div class="brand-mark" aria-hidden="true">N</div>
       <div>
         <h1>NIVOX <span>AI</span></h1>
         <p>Seu espaço de inteligência artificial</p>
       </div>
-      <span id="status" class="status">Verificando…</span>
+      <span id="status" class="status" role="status">Verificando…</span>
     </header>
 
-    <section class="toolbar">
-      <label for="provider">Modelo</label>
-      <select id="provider">
-        <option value="openai">OpenAI</option>
-        <option value="claude">Claude</option>
-      </select>
+    <section class="toolbar" aria-label="Seleção de IA">
+      <div class="field">
+        <label for="provider">Provedor</label>
+        <select id="provider">
+          <option value="openai">OpenAI</option>
+          <option value="claude">Claude</option>
+        </select>
+      </div>
+      <div class="field model-field">
+        <label for="model">Modelo</label>
+        <select id="model" disabled>
+          <option value="">Aguardando configuração…</option>
+        </select>
+      </div>
       <button id="clear" class="secondary" type="button">Nova conversa</button>
     </section>
 
+    <details class="settings">
+      <summary>Personalizar comportamento</summary>
+      <label for="systemPrompt">Instrução personalizada</label>
+      <textarea id="systemPrompt" rows="3" maxlength="3000" placeholder="Ex.: Responda em português, de forma direta e explique passo a passo."></textarea>
+      <p>Essa instrução será enviada junto das mensagens. Ela fica salva somente neste navegador.</p>
+    </details>
+
     <section id="chat" class="chat" aria-live="polite">
       <div class="welcome">
-        <div class="orb">✦</div>
+        <div class="orb" aria-hidden="true">✦</div>
         <h2>O que vamos criar hoje?</h2>
-        <p>Escolha um provedor e envie sua primeira mensagem.</p>
+        <p>Escolha um provedor e um modelo para começar.</p>
       </div>
     </section>
 
     <form id="composer" class="composer">
-      <textarea id="message" rows="1" maxlength="12000" placeholder="Escreva sua mensagem…" required></textarea>
+      <textarea id="message" rows="1" maxlength="12000" placeholder="Escreva sua mensagem…" aria-label="Mensagem" required></textarea>
       <button id="send" type="submit" aria-label="Enviar">Enviar</button>
     </form>
-    <p class="footnote">As chaves de API ficam no servidor. Não as compartilhe.</p>
+    <p class="footnote">Suas chaves de API ficam no servidor. Nunca as compartilhe.</p>
   </main>
   <script src="/app.js"></script>
 </body>
