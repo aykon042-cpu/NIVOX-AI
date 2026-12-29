@@ -21,10 +21,11 @@
 
     <section class="toolbar" aria-label="Seleção de IA">
       <div class="field">
-        <label for="provider">Provedor</label>
+        <label for="provider">Modo de IA</label>
         <select id="provider">
-          <option value="openai">OpenAI</option>
-          <option value="claude">Claude</option>
+          <option value="openai">OpenAI (online)</option>
+          <option value="claude">Claude (online)</option>
+          <option value="local">IA local (offline)</option>
         </select>
       </div>
       <div class="field model-field">
@@ -47,7 +48,7 @@
       <div class="welcome">
         <div class="orb" aria-hidden="true">✦</div>
         <h2>O que vamos criar hoje?</h2>
-        <p>Escolha um provedor e um modelo para começar.</p>
+        <p>Escolha um modo de IA para começar.</p>
       </div>
     </section>
 
@@ -55,7 +56,7 @@
       <textarea id="message" rows="1" maxlength="12000" placeholder="Escreva sua mensagem…" aria-label="Mensagem" required></textarea>
       <button id="send" type="submit" aria-label="Enviar">Enviar</button>
     </form>
-    <p class="footnote">Suas chaves de API ficam no servidor. Nunca as compartilhe.</p>
+    <p class="footnote">As chaves e endereços dos provedores ficam no servidor local. Nunca os compartilhe.</p>
   </main>
   <script src="/app.js"></script>
 </body>
