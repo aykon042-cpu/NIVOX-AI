@@ -11,6 +11,14 @@ app.disable("x-powered-by");
 app.use(express.json({ limit: "256kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
+function configuredModels(variable, fallback) {
+  const models = (process.env[variable] || fallback)
+    .split(",")
+    .map((model) => model.trim())
+    .filter(Boolean);
+  return [...new Set(models)].slice(0, 20);
+}
+
 function cleanMessages(messages) {
   if (!Array.isArray(messages)) return [];
   return messages
@@ -33,9 +41,13 @@ function providerError(data, status, provider) {
   return `${provider} respondeu com HTTP ${status}.`;
 }
 
-async function askOpenAI(messages) {
+async function askOpenAI(messages, model, systemPrompt) {
   const key = process.env.OPENAI_API_KEY;
   if (!key) throw new Error("Configure OPENAI_API_KEY no arquivo .env.");
+
+  const requestMessages = systemPrompt
+    ? [{ role: "system", content: systemPrompt }, ...messages]
+    : messages;
 
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
@@ -45,8 +57,8 @@ async function askOpenAI(messages) {
       "Content-Type": "application/json"
     },
     body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
-      messages,
+      model,
+      messages: requestMessages,
       temperature: 0.7
     })
   });
@@ -56,7 +68,7 @@ async function askOpenAI(messages) {
   return data.choices?.[0]?.message?.content || "Não recebi uma resposta em texto.";
 }
 
-async function askClaude(messages) {
+async function askClaude(messages, model, systemPrompt) {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new Error("Configure ANTHROPIC_API_KEY no arquivo .env.");
 
@@ -69,9 +81,10 @@ async function askClaude(messages) {
       "content-type": "application/json"
     },
     body: JSON.stringify({
-      model: process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest",
+      model,
       max_tokens: 1200,
-      messages: messages.map(({ role, content }) => ({ role, content }))
+      ...(systemPrompt ? { system: systemPrompt } : {}),
+      messages
     })
   });
 
@@ -85,29 +98,50 @@ async function askClaude(messages) {
 
 app.get("/api/status", (_req, res) => {
   res.set("Cache-Control", "no-store");
+  const openaiConfigured = Boolean(process.env.OPENAI_API_KEY);
+  const anthropicConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
   res.json({
-    openaiConfigured: Boolean(process.env.OPENAI_API_KEY),
-    anthropicConfigured: Boolean(process.env.ANTHROPIC_API_KEY)
+    openaiConfigured,
+    anthropicConfigured,
+    models: {
+      openai: openaiConfigured
+        ? configuredModels("OPENAI_MODELS", process.env.OPENAI_MODEL || "gpt-4.1-mini")
+        : [],
+      claude: anthropicConfigured
+        ? configuredModels("ANTHROPIC_MODELS", process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest")
+        : []
+    }
   });
 });
 
 app.post("/api/chat", async (req, res) => {
   const provider = req.body?.provider;
   const messages = cleanMessages(req.body?.messages);
+  const systemPrompt = typeof req.body?.systemPrompt === "string"
+    ? req.body.systemPrompt.trim().slice(0, 3000)
+    : "";
 
   if (!["openai", "claude"].includes(provider)) {
     return res.status(400).json({ error: "Escolha um provedor válido." });
   }
-
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return res.status(400).json({ error: "Envie uma mensagem válida." });
   }
 
+  const modelList = provider === "openai"
+    ? configuredModels("OPENAI_MODELS", process.env.OPENAI_MODEL || "gpt-4.1-mini")
+    : configuredModels("ANTHROPIC_MODELS", process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest");
+  const model = typeof req.body?.model === "string" ? req.body.model : modelList[0];
+
+  if (!modelList.includes(model)) {
+    return res.status(400).json({ error: "Modelo não permitido. Atualize a lista de modelos no .env." });
+  }
+
   try {
     const reply = provider === "openai"
-      ? await askOpenAI(messages)
-      : await askClaude(messages);
-    res.json({ reply });
+      ? await askOpenAI(messages, model, systemPrompt)
+      : await askClaude(messages, model, systemPrompt);
+    res.json({ reply, model });
   } catch (error) {
     const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
     const message = timedOut
