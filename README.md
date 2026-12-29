@@ -6,21 +6,19 @@ Assistente web responsivo para rodar no Android com Termux. O navegador conversa
 
 - Interface de chat adaptada para celular.
 - Alternância entre OpenAI e Claude.
+- Adaptador para motor local compatível com a API OpenAI (por exemplo, llama.cpp server).
 - Seletor de modelos configuráveis por provedor.
 - Instrução personalizada para orientar as respostas, salva localmente no navegador.
 - Histórico da conversa mantido na sessão atual.
-- Chaves de API lidas pelo servidor a partir de variáveis de ambiente.
 - Validação de modelos no servidor, limite de requisição e tempo máximo de resposta.
 
 ## Requisitos
 
 - Node.js 18 ou superior.
-- Uma chave de API válida de pelo menos um provedor.
-- O uso das APIs pode ter custo e não está necessariamente incluído numa assinatura de chatbot.
+- Uma chave de API válida para provedores online, ou um motor local compatível iniciado no próprio aparelho.
+- O uso de APIs online pode ter custo e não está necessariamente incluído numa assinatura de chatbot.
 
 ## Instalar e executar no Termux
-
-No Termux, execute:
 
 ```sh
 pkg update
@@ -29,45 +27,43 @@ git clone https://github.com/aykon042-cpu/NIVOX-AI.git
 cd NIVOX-AI
 npm install
 cp .env.example .env
-nano .env
 npm start
 ```
 
-Depois abra no navegador do celular: http://127.0.0.1:3000
+Depois abra no navegador: http://127.0.0.1:3000
 
 Se o projeto já estiver clonado, entre na pasta e execute `git pull` antes de iniciar.
 
-## Configurar as APIs
+## Modo local
 
-Edite o arquivo `.env` no próprio Termux. Preencha somente as chaves dos provedores que você possui:
+O NIVOX agora possui um adaptador para servidores locais que implementam a rota OpenAI-compatible `/v1/chat/completions`, como o servidor do llama.cpp.
 
-- `OPENAI_API_KEY`: chave da API OpenAI.
-- `OPENAI_MODEL`: modelo padrão da OpenAI.
-- `OPENAI_MODELS`: lista opcional de modelos OpenAI separados por vírgula.
-- `ANTHROPIC_API_KEY`: chave da API Anthropic.
-- `ANTHROPIC_MODEL`: modelo padrão Claude.
-- `ANTHROPIC_MODELS`: lista opcional de modelos Claude separados por vírgula.
-- `PORT`: porta local (padrão 3000).
-
-Exemplo de lista, usando somente identificadores de modelos que estejam liberados na sua conta:
+No arquivo `.env`, configure:
 
 ```env
-OPENAI_MODELS=model-id-1,model-id-2
-ANTHROPIC_MODELS=model-id-3,model-id-4
+LOCAL_AI_URL=http://127.0.0.1:8080/v1/chat/completions
+LOCAL_AI_MODEL=nome-do-modelo-carregado
 ```
 
-Se as listas opcionais ficarem vazias, o NIVOX oferece apenas o modelo definido em `OPENAI_MODEL` ou `ANTHROPIC_MODEL`.
+O motor local precisa estar instalado e executando separadamente na porta configurada. O NIVOX não baixa nem instala o modelo automaticamente. O endereço é limitado a localhost/loopback por segurança. Enquanto o motor não estiver ativo, selecionar o modo local não produzirá respostas.
 
-**Segurança:** nunca publique o arquivo `.env`, nunca coloque chaves no código do navegador e nunca cole suas chaves em conversas. O `.gitignore` exclui `.env` do Git.
+**Importante:** isso não integra diretamente as bibliotecas LiteRT-LM do APK Ultron. É uma primeira integração independente, baseada em uma API local compatível. Uma integração nativa LiteRT-LM exigiria um componente Android nativo e um modelo compatível.
 
-## Personalização
+## Configurar provedores online
 
-Abra “Personalizar comportamento” no chat e escreva uma instrução, por exemplo: “Responda em português, seja direto e explique os passos”. A instrução fica salva no armazenamento local do navegador e é enviada à API junto com a conversa.
+Edite o arquivo `.env` no próprio Termux. Preencha somente as credenciais que você já possui:
+
+- `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_MODELS`.
+- `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_MODELS`.
+- `LOCAL_AI_URL`, `LOCAL_AI_MODEL`, `LOCAL_AI_MODELS` para motor local.
+- `PORT` para a porta do NIVOX (padrão 3000).
+
+Nunca publique o arquivo `.env`, nunca coloque chaves no código do navegador e nunca cole suas chaves em conversas. O `.gitignore` exclui `.env` do Git.
 
 ## Limitações atuais
 
 - Ainda não inclui autenticação de usuários nem banco de dados.
 - O histórico fica apenas na sessão atual do navegador.
-- Os modelos disponíveis dependem da API, da conta e da lista configurada no `.env`.
-- O servidor escuta somente em `127.0.0.1`, para uso local no aparelho.
-- Não há roteamento automático entre provedores.
+- Os modelos online dependem da API e das permissões da conta.
+- O modo local depende de um servidor de inferência instalado e iniciado separadamente.
+- O servidor NIVOX escuta somente em `127.0.0.1`, para uso local no aparelho.
