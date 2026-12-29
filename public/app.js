@@ -10,7 +10,7 @@ const clear = document.querySelector("#clear");
 
 let history = [];
 let sending = false;
-let availableModels = { openai: [], claude: [] };
+let availableModels = { openai: [], claude: [], local: [] };
 
 function addMessage(role, content) {
   const welcome = chat.querySelector(".welcome");
@@ -64,20 +64,29 @@ async function checkStatus() {
     if (!response.ok) throw new Error("Status indisponível");
     const data = await response.json();
 
-    availableModels = data.models || { openai: [], claude: [] };
-    const openaiOption = provider.querySelector('option[value="openai"]');
-    const claudeOption = provider.querySelector('option[value="claude"]');
-    openaiOption.disabled = !data.openaiConfigured;
-    claudeOption.disabled = !data.anthropicConfigured;
+    availableModels = data.models || { openai: [], claude: [], local: [] };
+    provider.querySelector('option[value="openai"]').disabled = !data.openaiConfigured;
+    provider.querySelector('option[value="claude"]').disabled = !data.anthropicConfigured;
+    provider.querySelector('option[value="local"]').disabled = !data.localConfigured;
 
-    if (!data.openaiConfigured && data.anthropicConfigured) provider.value = "claude";
-    else if (data.openaiConfigured && !data.anthropicConfigured) provider.value = "openai";
+    const configured = [
+      data.openaiConfigured,
+      data.anthropicConfigured,
+      data.localConfigured
+    ];
+    if (!configured[provider.selectedIndex]) {
+      const firstReady = ["openai", "claude", "local"].find((name) =>
+        availableModels[name]?.length
+      );
+      if (firstReady) provider.value = firstReady;
+    }
 
     refreshModels();
-    status.textContent = data.openaiConfigured || data.anthropicConfigured
-      ? "API configurada"
-      : "Configure uma API no .env";
-    status.dataset.ready = String(data.openaiConfigured || data.anthropicConfigured);
+    const readyCount = configured.filter(Boolean).length;
+    status.textContent = readyCount
+      ? `${readyCount} modo(s) configurado(s)`
+      : "Configure um provedor ou motor local";
+    status.dataset.ready = String(readyCount > 0);
   } catch {
     status.textContent = "Servidor indisponível";
     status.dataset.ready = "false";
@@ -106,7 +115,7 @@ form.addEventListener("submit", async (event) => {
   if (!content || sending) return;
 
   if (!model.value) {
-    addMessage("assistant", "Nenhum modelo está configurado para esse provedor. Confira o arquivo .env.");
+    addMessage("assistant", "Esse modo ainda não está configurado. Confira o arquivo .env.");
     return;
   }
 
@@ -144,7 +153,7 @@ form.addEventListener("submit", async (event) => {
 clear.addEventListener("click", () => {
   if (sending) return;
   history = [];
-  chat.innerHTML = '<div class="welcome"><div class="orb" aria-hidden="true">✦</div><h2>O que vamos criar hoje?</h2><p>Escolha um provedor e um modelo para começar.</p></div>';
+  chat.innerHTML = '<div class="welcome"><div class="orb" aria-hidden="true">✦</div><h2>O que vamos criar hoje?</h2><p>Escolha um modo de IA para começar.</p></div>';
   input.focus();
 });
 
