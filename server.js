@@ -41,9 +41,22 @@ function providerError(data, status, provider) {
   return `${provider} respondeu com HTTP ${status}.`;
 }
 
+function localEndpoint() {
+  const raw = (process.env.LOCAL_AI_URL || "").trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    const loopback = ["127.0.0.1", "localhost", "::1"].includes(url.hostname);
+    if (!loopback || !["http:", "https:"].includes(url.protocol)) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
 async function askOpenAI(messages, model, systemPrompt) {
   const key = process.env.OPENAI_API_KEY;
-  if (!key) throw new Error("Configure OPENAI_API_KEY no arquivo .env.");
+  if (!key) throw new Error("OpenAI não está configurada no arquivo .env.");
 
   const requestMessages = systemPrompt
     ? [{ role: "system", content: systemPrompt }, ...messages]
@@ -70,7 +83,7 @@ async function askOpenAI(messages, model, systemPrompt) {
 
 async function askClaude(messages, model, systemPrompt) {
   const key = process.env.ANTHROPIC_API_KEY;
-  if (!key) throw new Error("Configure ANTHROPIC_API_KEY no arquivo .env.");
+  if (!key) throw new Error("Anthropic não está configurada no arquivo .env.");
 
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -96,19 +109,56 @@ async function askClaude(messages, model, systemPrompt) {
     .join("\n") || "Não recebi uma resposta em texto.";
 }
 
+// Adaptador local compatível com APIs OpenAI, como llama.cpp server.
+// O endpoint precisa estar no próprio aparelho (loopback).
+async function askLocal(messages, model, systemPrompt) {
+  const endpoint = localEndpoint();
+  if (!endpoint) {
+    throw new Error("Configure LOCAL_AI_URL com o endereço local do motor de IA no arquivo .env.");
+  }
+
+  const headers = { "Content-Type": "application/json" };
+  if (process.env.LOCAL_AI_API_KEY) {
+    headers.Authorization = `Bearer ${process.env.LOCAL_AI_API_KEY}`;
+  }
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    headers,
+    body: JSON.stringify({
+      model,
+      messages: systemPrompt
+        ? [{ role: "system", content: systemPrompt }, ...messages]
+        : messages,
+      temperature: 0.7,
+      stream: false
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(providerError(data, response.status, "Motor local"));
+  return data.choices?.[0]?.message?.content || "O motor local não retornou texto.";
+}
+
 app.get("/api/status", (_req, res) => {
   res.set("Cache-Control", "no-store");
   const openaiConfigured = Boolean(process.env.OPENAI_API_KEY);
   const anthropicConfigured = Boolean(process.env.ANTHROPIC_API_KEY);
+  const localConfigured = Boolean(localEndpoint());
   res.json({
     openaiConfigured,
     anthropicConfigured,
+    localConfigured,
     models: {
       openai: openaiConfigured
         ? configuredModels("OPENAI_MODELS", process.env.OPENAI_MODEL || "gpt-4.1-mini")
         : [],
       claude: anthropicConfigured
         ? configuredModels("ANTHROPIC_MODELS", process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest")
+        : [],
+      local: localConfigured
+        ? configuredModels("LOCAL_AI_MODELS", process.env.LOCAL_AI_MODEL || "local-model")
         : []
     }
   });
@@ -121,27 +171,38 @@ app.post("/api/chat", async (req, res) => {
     ? req.body.systemPrompt.trim().slice(0, 3000)
     : "";
 
-  if (!["openai", "claude"].includes(provider)) {
+  if (!["openai", "claude", "local"].includes(provider)) {
     return res.status(400).json({ error: "Escolha um provedor válido." });
   }
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return res.status(400).json({ error: "Envie uma mensagem válida." });
   }
 
-  const modelList = provider === "openai"
-    ? configuredModels("OPENAI_MODELS", process.env.OPENAI_MODEL || "gpt-4.1-mini")
-    : configuredModels("ANTHROPIC_MODELS", process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest");
+  const modelVariable = provider === "openai" ? "OPENAI_MODELS"
+    : provider === "claude" ? "ANTHROPIC_MODELS" : "LOCAL_AI_MODELS";
+  const fallbackModel = provider === "openai" ? (process.env.OPENAI_MODEL || "gpt-4.1-mini")
+    : provider === "claude" ? (process.env.ANTHROPIC_MODEL || "claude-3-5-haiku-latest")
+      : (process.env.LOCAL_AI_MODEL || "local-model");
+  const modelList = provider === "local" && !localEndpoint()
+    ? []
+    : configuredModels(modelVariable, fallbackModel);
   const model = typeof req.body?.model === "string" ? req.body.model : modelList[0];
 
   if (!modelList.includes(model)) {
-    return res.status(400).json({ error: "Modelo não permitido. Atualize a lista de modelos no .env." });
+    return res.status(400).json({
+      error: provider === "local"
+        ? "Motor local não configurado. Configure LOCAL_AI_URL no .env."
+        : "Modelo não permitido. Confira a lista no .env."
+    });
   }
 
   try {
     const reply = provider === "openai"
       ? await askOpenAI(messages, model, systemPrompt)
-      : await askClaude(messages, model, systemPrompt);
-    res.json({ reply, model });
+      : provider === "claude"
+        ? await askClaude(messages, model, systemPrompt)
+        : await askLocal(messages, model, systemPrompt);
+    res.json({ reply, model, provider });
   } catch (error) {
     const timedOut = error.name === "TimeoutError" || error.name === "AbortError";
     const message = timedOut
