@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <title>NIVOX AI</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand-mark">N</div>
+      <div>
+        <h1>NIVOX <span>AI</span></h1>
+        <p>Seu espaço de inteligência artificial</p>
+      </div>
+      <span id="status" class="status">Verificando…</span>
+    </header>
+
+    <section class="toolbar">
+      <label for="provider">Modelo</label>
+      <select id="provider">
+        <option value="openai">OpenAI</option>
+        <option value="claude">Claude</option>
+      </select>
+      <button id="clear" class="secondary" type="button">Nova conversa</button>
+    </section>
+
+    <section id="chat" class="chat" aria-live="polite">
+      <div class="welcome">
+        <div class="orb">✦</div>
+        <h2>O que vamos criar hoje?</h2>
+        <p>Escolha um provedor e envie sua primeira mensagem.</p>
+      </div>
+    </section>
+
+    <form id="composer" class="composer">
+      <textarea id="message" rows="1" maxlength="12000" placeholder="Escreva sua mensagem…" required></textarea>
+      <button id="send" type="submit" aria-label="Enviar">Enviar</button>
+    </form>
+    <p class="footnote">As chaves de API ficam no servidor. Não as compartilhe.</p>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
