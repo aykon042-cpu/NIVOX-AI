@@ -151,6 +151,34 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
+
+const multer = require("multer");
+const { analyzeApk } = require("./lib/apk-analyzer");
+
+const apkUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024, files: 1 }
+});
+
+app.post("/api/apk/analyze", apkUpload.single("apk"), (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "Selecione um APK." });
+    }
+
+    if (!req.file.originalname.toLowerCase().endsWith(".apk")) {
+      return res.status(400).json({ error: "O arquivo precisa ter extensão .apk." });
+    }
+
+    const result = analyzeApk(req.file.buffer);
+    res.json(result);
+  } catch (error) {
+    res.status(400).json({
+      error: error.message || "Não foi possível analisar o APK."
+    });
+  }
+});
+
 app.use((error, _req, res, _next) => {
   if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
     return res.status(400).json({ error: "O corpo da requisição não contém JSON válido." });
