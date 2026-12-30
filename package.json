@@ -1,8 +1,8 @@
 {
-  "name": "nivox-ai",
+  "name": "kratos-ai",
   "version": "1.0.0",
   "private": true,
-  "description": "Assistente de IA com interface web e chaves protegidas no servidor",
+  "description": "KRATOS: assistente de IA com interface web e chaves protegidas no servidor",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
