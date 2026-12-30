@@ -19,7 +19,7 @@ function addMessage(role, content) {
   const bubble = document.createElement("article");
   bubble.className = `msg ${role}`;
   const label = document.createElement("small");
-  label.textContent = role === "user" ? "Você" : "NIVOX AI";
+  label.textContent = role === "user" ? "Você" : "KRATOS";
   const body = document.createElement("div");
   body.textContent = content;
   bubble.append(label, body);
