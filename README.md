@@ -1,73 +1,64 @@
-# NIVOX AI
+# KRATOS AI
 
-Assistente web responsivo para rodar no Android com Termux. O navegador conversa com um servidor Node.js; as chaves dos provedores ficam somente no servidor.
+Assistente web responsivo para Android/Termux. O navegador conversa com um servidor Node.js; as chaves dos provedores ficam somente no servidor.
 
-## Recursos
+## Estado atual
 
-- Interface de chat adaptada para celular.
-- Alternância entre OpenAI e Claude.
-- Seletor de modelos configuráveis por provedor.
-- Instrução personalizada para orientar as respostas, salva localmente no navegador.
-- Histórico da conversa mantido na sessão atual.
-- Chaves de API lidas pelo servidor a partir de variáveis de ambiente.
-- Validação de modelos no servidor, limite de requisição e tempo máximo de resposta.
+- Chat web responsivo.
+- Integração com APIs OpenAI e Anthropic (Claude).
+- Modelos configuráveis por provedor.
+- Instrução personalizada salva localmente no navegador.
+- Histórico de conversa mantido na sessão atual.
+- Laboratório de análise estrutural de APKs autorizados em `/lab.html`.
+- Chaves de API mantidas no servidor por variáveis de ambiente.
 
 ## Requisitos
 
 - Node.js 18 ou superior.
-- Uma chave de API válida de pelo menos um provedor.
-- O uso das APIs pode ter custo e não está necessariamente incluído numa assinatura de chatbot.
+- Chave de API válida de pelo menos um provedor.
+- O uso das APIs pode ter custo e depende da conta do provedor.
 
 ## Instalar e executar no Termux
-
-No Termux, execute:
 
 ```sh
 pkg update
 pkg install nodejs-lts git
-git clone https://github.com/aykon042-cpu/NIVOX-AI.git
-cd NIVOX-AI
+git clone -b kratos-core https://github.com/aykon042-cpu/NIVOX-AI.git KRATOS
+cd KRATOS
 npm install
 cp .env.example .env
 nano .env
 npm start
 ```
 
-Depois abra no navegador do celular: http://127.0.0.1:3000
+Abra no navegador: http://127.0.0.1:3000
 
-Se o projeto já estiver clonado, entre na pasta e execute `git pull` antes de iniciar.
+## Configuração
 
-## Configurar as APIs
+Edite `.env` no próprio aparelho. Preencha somente as chaves que você possui:
 
-Edite o arquivo `.env` no próprio Termux. Preencha somente as chaves dos provedores que você possui:
+- `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_MODELS`
+- `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_MODELS`
+- `PORT` (padrão: 3000)
 
-- `OPENAI_API_KEY`: chave da API OpenAI.
-- `OPENAI_MODEL`: modelo padrão da OpenAI.
-- `OPENAI_MODELS`: lista opcional de modelos OpenAI separados por vírgula.
-- `ANTHROPIC_API_KEY`: chave da API Anthropic.
-- `ANTHROPIC_MODEL`: modelo padrão Claude.
-- `ANTHROPIC_MODELS`: lista opcional de modelos Claude separados por vírgula.
-- `PORT`: porta local (padrão 3000).
+Nunca publique o arquivo `.env`, nem coloque chaves no código do navegador ou em conversas.
 
-Exemplo de lista, usando somente identificadores de modelos que estejam liberados na sua conta:
+## Arquitetura e integração do Ultron
 
-```env
-OPENAI_MODELS=model-id-1,model-id-2
-ANTHROPIC_MODELS=model-id-3,model-id-4
-```
+O KRATOS atual é um servidor Node.js com interface web. Os módulos Android do Ultron (Kotlin, Tauri, Rust e LiteRT-LM) não podem ser copiados diretamente para este servidor: precisam de uma camada Android nativa e de um projeto de compilação Android compatível.
 
-Se as listas opcionais ficarem vazias, o NIVOX oferece apenas o modelo definido em `OPENAI_MODEL` ou `ANTHROPIC_MODEL`.
+A integração será feita por etapas, preservando o chat existente:
+1. Separar a lógica de conversa e os adaptadores de provedores no backend.
+2. Definir uma interface de adaptador local compatível com o formato de mensagens do KRATOS.
+3. Implementar a ponte Android nativa para LiteRT-LM/Gemma quando houver um ambiente de compilação Android disponível.
+4. Adicionar voz e outros recursos Android somente com permissões explícitas e controles visíveis.
 
-**Segurança:** nunca publique o arquivo `.env`, nunca coloque chaves no código do navegador e nunca cole suas chaves em conversas. O `.gitignore` exclui `.env` do Git.
-
-## Personalização
-
-Abra “Personalizar comportamento” no chat e escreva uma instrução, por exemplo: “Responda em português, seja direto e explique os passos”. A instrução fica salva no armazenamento local do navegador e é enviada à API junto com a conversa.
+Nenhum modelo local é baixado ou executado nesta etapa. O laboratório de APK apenas inspeciona a estrutura dos arquivos; não executa APKs nem extrai credenciais.
 
 ## Limitações atuais
 
-- Ainda não inclui autenticação de usuários nem banco de dados.
-- O histórico fica apenas na sessão atual do navegador.
-- Os modelos disponíveis dependem da API, da conta e da lista configurada no `.env`.
-- O servidor escuta somente em `127.0.0.1`, para uso local no aparelho.
-- Não há roteamento automático entre provedores.
+- Sem autenticação de usuários ou banco de dados.
+- Histórico mantido apenas na sessão atual do navegador.
+- Provedores e modelos dependem das chaves e permissões configuradas.
+- O servidor escuta em `127.0.0.1`, para uso local no aparelho.
+- A integração nativa LiteRT-LM/Gemma ainda não está implementada.
