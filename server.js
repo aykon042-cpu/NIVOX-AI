@@ -190,5 +190,5 @@ app.use((error, _req, res, _next) => {
 });
 
 app.listen(PORT, "127.0.0.1", () => {
-  console.log(`NIVOX AI disponível em http://127.0.0.1:${PORT}`);
+  console.log(`KRATOS disponível em http://127.0.0.1:${PORT}`);
 });
